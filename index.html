@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Epstein Clicker Leaderboard Hacks</title>
+    
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+
+    <style>
+        :root {
+            --bg-main: #0f172a;
+            --bg-card: #1e293b;
+            --border: #334155;
+            --text: #f8fafc;
+            --text-muted: #94a3b8;
+            --green: #10b981;
+            --red: #ef4444;
+            --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+            background-color: var(--bg-main);
+            color: var(--text);
+            margin: 0;
+            padding: 0;
+        }
+
+        header {
+            background-color: var(--bg-card);
+            border-bottom: 1px solid var(--border);
+            padding: 16px 32px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        h1 {
+            font-size: 18px;
+            font-weight: 600;
+            margin: 0;
+        }
+
+        nav {
+            display: flex;
+            gap: 12px;
+        }
+
+        .nav-link {
+            background: none;
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            padding: 8px 16px;
+            font-size: 13px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: 500;
+        }
+
+        .nav-link.active, .nav-link:hover {
+            background-color: var(--border);
+            color: var(--text);
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 32px auto;
+            padding: 0 16px;
+        }
+
+        .view-panel {
+            display: none;
+        }
+
+        .view-panel.panel-active {
+            display: block;
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            margin-bottom: 24px;
+        }
+
+        .panel-card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 24px;
+        }
+
+        h2 {
+            font-size: 14px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            margin-top: 0;
+            margin-bottom: 16px;
+        }
+
+        .counter-display {
+            font-size: 36px;
+            font-weight: 700;
+            margin-bottom: 16px;
+        }
+
+        .action-btn {
+            background-color: var(--red);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            font-size: 14px;
+            font-weight: 600;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .action-btn:hover {
+            background-color: #dc2626;
+        }
+
+        .terminal-box {
+            background-color: #020617;
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            font-family: var(--font-mono);
+            font-size: 12px;
+            padding: 16px;
+            height: 220px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+        }
+
+        .log-entry {
+            margin-bottom: 6px;
+            line-height: 1.4;
+        }
+
+        .log-default { color: var(--text-muted); }
+        .log-ok { color: var(--green); }
+        .log-fail { color: var(--red); }
+
+        .data-table-wrapper {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            overflow: hidden;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 14px;
+        }
+
+        th {
+            background-color: #1e293b;
+            color: var(--text-muted);
+            font-weight: 600;
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        td {
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        .monospace-text {
+            font-family: var(--font-mono);
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        pre {
+            background-color: #020617;
+            border: 1px solid var(--border);
+            padding: 16px;
+            border-radius: 4px;
+            overflow-x: auto;
+            font-family: var(--font-mono);
+            font-size: 13px;
+            color: #e2e8f0;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Clear Epstein Clicker Leaderboard</h1>
+        <nav>
+            <button class="nav-link active" onclick="toggleView('dashboard')">Run Command</button>
+            <button class="nav-link" onclick="toggleView('documentation')">Documentation</button>
+        </nav>
+    </header>
+
+    <div class="container">
+        
+        <div id="dashboard-panel" class="view-panel panel-active">
+            <div class="dashboard-grid">
+                <div class="panel-card">
+                    <h2>Commands</h2>
+                    <div class="counter-display" id="document-counter">0</div>
+                    <button class="action-btn" id="wipe-records-btn">Truncate Entire Leaderboard Collection</button>
+                </div>
+                <div class="panel-card">
+                    <h2>Logs</h2>
+                    <div class="terminal-box" id="diagnostic-terminal">Awaiting initialization script context...</div>
+                </div>
+            </div>
+
+            <div class="panel-card">
+                <h2>Database Records</h2>
+                <div class="data-table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th style="width: 60px;">Rank</th>
+                                <th>Username Handle</th>
+                                <th>Score Integer</th>
+                                <th>Document Reference ID (Device ID)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="database-table-view">
+                            <tr>
+                                <td colspan="4" style="text-align: center; color: var(--text-muted);">Database state unverified. Run initialization check.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div id="documentation-panel" class="view-panel">
+            <div class="panel-card">
+                <h2>Ecosystem System Documentation</h2>
+                <p>Database structure references and backend security definitions for execution environments.</p>
+                
+                <h3>Data Schema Properties Map</h3>
+                <p>Documents map directly to the database endpoint <code>/leaderboard/{deviceId}</code>.</p>
+                <pre>
+{
+    deviceId: "string",   // Cryptographic device fingerprint validation string
+    name: "string",       // Sanitized character array layout string (8-20 character limit ruleset)
+    score: number,        // Approximated double float compiled from native BigInt variables
+    createdAt: timestamp, // Server instance registration timestamp
+    updatedAt: timestamp  // Server instance modification tracking timestamp
+}</pre>
+
+                <h3>Production Firestore Security Logic</h3>
+                <pre>
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /leaderboard/{deviceId} {
+      allow read: if true;
+      allow create: if request.resource.data.deviceId == deviceId && request.resource.data.score == 0;
+      allow update: if request.resource.data.name == resource.data.name && request.resource.data.score >= resource.data.score;
+      allow delete: if false; // Deletion processes strictly evaluated by admin console context
+    }
+  }
+}</pre>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        function toggleView(targetPanelId) {
+            document.querySelectorAll('.view-panel').forEach(panel => panel.classList.remove('panel-active'));
+            document.querySelectorAll('.nav-link').forEach(link => link.classList.remove('active'));
+            
+            document.getElementById(`${targetPanelId}-panel`).classList.add('panel-active');
+            event.currentTarget.classList.add('active');
+        }
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAmdKfNp-9_I12DUxBP3ueFVWtk6cZIkio",
+            authDomain: "epsteinclicker.firebaseapp.com",
+            projectId: "epsteinclicker",
+            storageBucket: "epsteinclicker.firebasestorage.app",
+            messagingSenderId: "283677573494",
+            appId: "1:283677573494:web:4d890064f1dcbd2ec63a57",
+            measurementId: "G-MVXGJXLC3C"
+        };
+
+        const terminalOutput = document.getElementById('diagnostic-terminal');
+        const dataTableView = document.getElementById('database-table-view');
+        const countValueDisplay = document.getElementById('document-counter');
+
+        function addLogEntry(text, status = 'default') {
+            const timeStamp = new Date().toTimeString().split(' ')[0];
+            terminalOutput.innerHTML += `<div class="log-entry log-${status}">[${timeStamp}] ${text}</div>`;
+            terminalOutput.scrollTop = terminalOutput.scrollHeight;
+        }
+
+        // Framework Validation Sequence
+        if (typeof firebase === 'undefined') {
+            addLogEntry('CRITICAL EXCEPTION: Firebase Core SDK was not detected by the window context. Check ad-blockers, network policies, or CDN scripts.', 'fail');
+        } else {
+            try {
+                firebase.initializeApp(firebaseConfig);
+                const db = firebase.firestore();
+                addLogEntry('Firebase API connection initialized.', 'ok');
+                
+                // Fire Network Fetch Operations
+                fetchDatabaseContents(db);
+
+                document.getElementById('wipe-records-btn').addEventListener('click', () => {
+                    purgeDatabaseRecords(db);
+                });
+            } catch (initializationError) {
+                addLogEntry(`Initialization Crash: ${initializationError.message}`, 'fail');
+            }
+        }
+
+        function fetchDatabaseContents(db) {
+            addLogEntry('Querying the network for collection path "/leaderboard"...', 'default');
+            
+            // Explicit network verification check to catch silent timeouts
+            const networkTimeoutTimer = setTimeout(() => {
+                addLogEntry('WARNING: Network request taking unusually long. Connection may be blocked silently by an ad-blocker or CORS policy.', 'fail');
+            }, 5000);
+
+            db.collection("leaderboard").get()
+                .then(querySnapshot => {
+                    clearTimeout(networkTimeoutTimer);
+                    countValueDisplay.textContent = querySnapshot.size;
+                    
+                    if (querySnapshot.empty) {
+                        dataTableView.innerHTML = `<tr><td colspan="4" style="text-align: center; color: var(--text-muted);">0 records returned. The collection exists but contains no documents.</td></tr>`;
+                        addLogEntry('Query executed successfully, but returned 0 total documents. Confirm that documents are written under the lowercase path name "leaderboard".', 'fail');
+                        return;
+                    }
+
+                    let parsedRecords = [];
+                    querySnapshot.forEach(documentSnapshot => {
+                        const recordData = documentSnapshot.data() || {};
+                        parsedRecords.push({
+                            id: documentSnapshot.id,
+                            name: recordData.name || 'Undefined Field Value',
+                            score: recordData.score !== undefined ? recordData.score : 'Field Missing'
+                        });
+                    });
+
+                    // Explicit descending score sorting
+                    parsedRecords.sort((a, b) => Number(b.score) - Number(a.score));
+
+                    dataTableView.innerHTML = '';
+                    parsedRecords.forEach((record, index) => {
+                        dataTableView.innerHTML += `
+                            <tr>
+                                <td>${index + 1}</td>
+                                <td><strong>${sanitizeOutput(record.name)}</strong></td>
+                                <td>${typeof record.score === 'number' ? record.score.toLocaleString() : record.score}</td>
+                                <td class="monospace-text">${record.id}</td>
+                            </tr>
+                        `;
+                    });
+
+                    addLogEntry(`Pipeline verified. Sync complete. Rendered ${querySnapshot.size} documents into visualization matrix.`, 'ok');
+                })
+                .catch(networkError => {
+                    clearTimeout(networkTimeoutTimer);
+                    addLogEntry(`Database Fetch Exception: ${networkError.message}`, 'fail');
+                    if (networkError.code === 'permission-denied') {
+                        addLogEntry('Fix Action Required: Update Cloud Firestore Rules to "allow read: if true;" for testing paths.', 'fail');
+                    }
+                });
+        }
+
+        function purgeDatabaseRecords(db) {
+            const userAuthorization = confirm("CRITICAL CONFIRMATION:\nAre you sure you want to delete all entries? Every removed row will be processed and logged below.");
+            if (!userAuthorization) {
+                addLogEntry('Truncation sequence aborted by operator instruction.', 'default');
+                return;
+            }
+
+            addLogEntry('Acquiring active documents for drop execution...', 'default');
+
+            db.collection("leaderboard").get()
+                .then(querySnapshot => {
+                    if (querySnapshot.empty) {
+                        addLogEntry('Drop Command Terminated: Target dataset contains 0 references.', 'fail');
+                        return;
+                    }
+
+                    let deletionCounter = 0;
+                    const datasetSize = querySnapshot.size;
+                    addLogEntry(`Batch target verified. Processing ${datasetSize} consecutive drops...`, 'default');
+
+                    querySnapshot.forEach(docSnapshot => {
+                        const documentData = docSnapshot.data() || {};
+                        const logName = documentData.name || 'Unknown Name';
+                        const logScore = documentData.score !== undefined ? documentData.score : 0;
+
+                        docSnapshot.ref.delete()
+                            .then(() => {
+                                deletionCounter++;
+                                addLogEntry(`Dropped [${deletionCounter}/${datasetSize}]: TargetName="${logName}" | TargetScore=${logScore} | ID=${docSnapshot.id}`, 'ok');
+                                
+                                if (deletionCounter === datasetSize) {
+                                    addLogEntry('All system target drop procedures finalized. Re-indexing...', 'ok');
+                                    fetchDatabaseContents(db);
+                                }
+                            })
+                            .catch(individualDropError => {
+                                addLogEntry(`Drop Failure at ID [${docSnapshot.id}]: ${individualDropError.message}`, 'fail');
+                            });
+                    });
+                })
+                .catch(fetchError => {
+                    addLogEntry(`Truncation Sequence Failed: ${fetchError.message}`, 'fail');
+                });
+        }
+
+        function sanitizeOutput(rawString) {
+            return rawString.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        }
+    </script>
+</body>
+</html>
